@@ -1,0 +1,30 @@
+[package]
+name = "kerno-ui"
+description = "Native Web 1.0 desktop workstation UI built with Slint CPU software renderer (LinuxKMS + Winit)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "kerno"
+path = "src/main.rs"
+
+[dependencies]
+kerno-probe = { path = "../kerno-probe" }
+kerno-ml = { path = "../kerno-ml" }
+kerno-storage = { path = "../kerno-storage" }
+kerno-vmm = { path = "../kerno-vmm" }
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+slint.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
+
+[dev-dependencies]
+i-slint-backend-testing.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "kerno-storage"
+description = "Zero-wasted-storage sparse QCOW2 v3 engine, real-time st_blocks vs virtual cap inspector, snapshots, and TRIM/compact pipeline"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

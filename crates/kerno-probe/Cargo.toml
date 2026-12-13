@@ -1,0 +1,14 @@
+[package]
+name = "kerno-probe"
+description = "Bare-metal x86-64 CPUID gate, Intel/AMD topology, memory/HugePages, NVMe, and IOMMU/VFIO GPU prober"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+libc.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true

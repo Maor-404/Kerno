@@ -1,0 +1,11 @@
+/target/
+/dist/
+/out/
+*.qcow2
+*.iso
+*.img
+*.fd
+*.sock
+*.pid
+*.log
+.DS_Store

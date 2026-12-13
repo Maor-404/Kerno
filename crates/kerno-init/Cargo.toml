@@ -1,0 +1,19 @@
+[package]
+name = "kerno-init"
+description = "Bare-metal PID 1 static init supervisor for Kerno Type-1 KVM hypervisor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "kerno-init"
+path = "src/main.rs"
+
+[dependencies]
+kerno-probe = { path = "../kerno-probe" }
+libc.workspace = true
+serde.workspace = true
+
+[lints]
+workspace = true
