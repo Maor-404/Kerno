@@ -1,0 +1,75 @@
+name: Kerno Universal Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: Build & Publish Universal Intel/AMD (x86-64-v3) Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install packaging toolchain
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq musl-tools qemu-utils cpio xorriso time libfontconfig1-dev
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-unknown-linux-gnu, x86_64-unknown-linux-musl
+
+      - name: Cache Cargo registry & build cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run full test suite before release packaging
+        run: cargo test --workspace
+
+      - name: Package Universal x86-64-v3 Executable & Bare-Metal Boot Artifacts
+        run: |
+          chmod +x build/package-universal.sh build/build-qemu-x86_64-v3.sh
+          ./build/package-universal.sh
+
+      - name: Generate Release Notes
+        run: |
+          cat << 'EOF' > dist/RELEASE_NOTES.md
+          ## Kerno Universal `x86-64-v3` Release (Intel Coffee Lake 8th Gen+ & AMD Zen 2+)
+
+          Zero-distro bare-metal Type-1 KVM hypervisor & native Web 1.0 Slint desktop workstation.
+
+          ### Included Universal Artifacts
+          - **`kerno-universal-x86_64-v3`** — Stripped universal native workstation executable compiled with `-C target-cpu=x86-64-v3 -C lto=fat -C codegen-units=1 -C opt-level=3` (AVX2 / BMI2 / FMA) for **Intel (Coffee Lake+)** and **AMD (Zen 2+ / Ryzen / EPYC)** hosts. Supports both `LinuxKMS` bare-metal DRM software rendering and native desktop windows (`Winit`), with `< 35 MB` resident RAM.
+          - **`kerno-init-x86_64-v3`** — Static `musl` `PID 1` bare-metal init supervisor (`/proc`, `/sys`, `/dev`, `/dev/hugepages`, `kvm.ignore_msrs=1`, CPUID gate).
+          - **`kerno-initramfs-x86_64-v3.cpio.gz`** & **`kerno-baremetal-x86_64-v3.iso`** — Bootable bare-metal rootfs & UEFI ISO image (`< 180 MB` budget).
+          - **`SHA256SUMS.txt`** — Cryptographic SHA-256 checksums for all release binaries.
+
+          ### SHA-256 Checksums
+          ```text
+          EOF
+          cat dist/SHA256SUMS.txt >> dist/RELEASE_NOTES.md
+          echo '```' >> dist/RELEASE_NOTES.md
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: dist/RELEASE_NOTES.md
+          generate_release_notes: true
+          files: |
+            dist/kerno-universal-x86_64-v3
+            dist/kerno-init-x86_64-v3
+            dist/kerno-initramfs-x86_64-v3.cpio.gz
+            dist/kerno-baremetal-x86_64-v3.iso
+            dist/SHA256SUMS.txt

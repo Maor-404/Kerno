@@ -1,0 +1,61 @@
+name: Kerno CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  verify:
+    name: Format, Clippy, Intel/AMD Integration Tests & Footprint Gate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system build & packaging utilities
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq musl-tools qemu-utils cpio xorriso time libfontconfig1-dev
+
+      - name: Install Rust stable toolchain (x86_64 gnu + musl)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-unknown-linux-gnu, x86_64-unknown-linux-musl
+
+      - name: Cache Cargo registry & build cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting (cargo fmt)
+        run: cargo fmt --all -- --check
+
+      - name: Lint workspace (cargo clippy -D warnings)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run full workspace unit & Intel/AMD mock-hardware integration suite
+        run: cargo test --workspace -- --nocapture
+
+      - name: Build Universal x86-64-v3 Executable & Bare-Metal Initramfs
+        run: |
+          chmod +x build/package-universal.sh build/build-qemu-x86_64-v3.sh
+          ./build/package-universal.sh
+
+      - name: Assert Footprint & Resident Memory (< 35 MB RAM, < 180 MB Image, < 1 MB ML)
+        run: |
+          BIN_BYTES=$(stat -c%s dist/kerno-universal-x86_64-v3)
+          INIT_BYTES=$(stat -c%s dist/kerno-init-x86_64-v3)
+          IMG_BYTES=$(stat -c%s dist/kerno-initramfs-x86_64-v3.cpio.gz)
+          ML_BYTES=$(stat -c%s crates/kerno-ml/models/tri_os_advisor.krml)
+          echo "kerno-universal-x86_64-v3 : ${BIN_BYTES} bytes"
+          echo "kerno-init-x86_64-v3      : ${INIT_BYTES} bytes"
+          echo "kerno-initramfs.cpio.gz   : ${IMG_BYTES} bytes"
+          echo "tri_os_advisor.krml       : ${ML_BYTES} bytes"
+          test "${ML_BYTES}" -lt 1048576
+          test "${IMG_BYTES}" -lt 188743680
+          RSS_KB=$(/usr/bin/time -f "%M" ./dist/kerno-universal-x86_64-v3 --advisor 2>&1 >/dev/null | tail -n1)
+          echo "Measured Resident RAM (Max RSS): ${RSS_KB} KB (Budget: < 35840 KB)"
+          test "${RSS_KB}" -lt 35840
